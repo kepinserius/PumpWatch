@@ -21,12 +21,12 @@ interface AlertRule {
 
 interface AlertRuleForm {
   name: string;
-  token_id: string | null;
+  token_id: number | null;
   is_global: boolean;
-  momentum_threshold: string;
+  momentum_threshold: number | null;
   risk_level_max: string | null;
-  min_liquidity_usd: string;
-  cooldown_minutes: string;
+  min_liquidity_usd: number | null;
+  cooldown_minutes: number;
   priority: 'low' | 'normal' | 'high';
   enabled: boolean;
 }
@@ -162,29 +162,19 @@ function RuleStatus({ enabled }: { enabled: boolean }) {
 function RuleForm({ initialData, onSubmit, onCancel }: { initialData?: AlertRule | null; onSubmit: (data: AlertRuleForm) => void; onCancel: () => void }) {
   const [form, setForm] = useState<AlertRuleForm>({
     name: initialData?.name || '',
-    token_id: initialData?.token_id?.toString() || '',
+    token_id: initialData?.token_id ?? null,
     is_global: initialData?.is_global ?? true,
-    momentum_threshold: initialData?.momentum_threshold?.toString() || '70',
-    risk_level_max: initialData?.risk_level_max || 'medium',
-    min_liquidity_usd: initialData?.min_liquidity_usd?.toString() || '',
-    cooldown_minutes: initialData?.cooldown_minutes?.toString() || '60',
-    priority: initialData?.priority || 'normal',
+    momentum_threshold: initialData?.momentum_threshold ?? null,
+    risk_level_max: initialData?.risk_level_max ?? 'medium',
+    min_liquidity_usd: initialData?.min_liquidity_usd ?? null,
+    cooldown_minutes: initialData?.cooldown_minutes ?? 60,
+    priority: initialData?.priority ?? 'normal',
     enabled: initialData?.enabled ?? true,
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit({
-      name: form.name,
-      token_id: form.token_id ? parseInt(form.token_id) : null,
-      is_global: form.is_global,
-      momentum_threshold: form.momentum_threshold ? parseFloat(form.momentum_threshold) : null,
-      risk_level_max: form.risk_level_max || null,
-      min_liquidity_usd: form.min_liquidity_usd ? parseFloat(form.min_liquidity_usd) : null,
-      cooldown_minutes: parseInt(form.cooldown_minutes),
-      priority: form.priority,
-      enabled: form.enabled,
-    });
+    onSubmit(form);
   };
 
   return (
@@ -232,11 +222,11 @@ function RuleForm({ initialData, onSubmit, onCancel }: { initialData?: AlertRule
 
         {!form.is_global && (
           <div style={{ flex: 1 }}>
-            <label style={{ display: 'block', marginBottom: '4px', color: '#8b90a0', fontSize: '12px' }}>Token Address</label>
+            <label style={{ display: 'block', marginBottom: '4px', color: '#8b90a0', fontSize: '12px' }}>Token ID</label>
             <input
-              type="text"
-              value={form.token_id}
-              onChange={(e) => setForm({ ...form, token_id: e.target.value })}
+              type="number"
+              value={form.token_id ?? ''}
+              onChange={(e) => setForm({ ...form, token_id: e.target.value ? parseInt(e.target.value) : null })}
               placeholder="Enter token ID"
               style={{
                 width: '100%',
@@ -257,8 +247,8 @@ function RuleForm({ initialData, onSubmit, onCancel }: { initialData?: AlertRule
           <label style={{ display: 'block', marginBottom: '4px', color: '#8b90a0', fontSize: '12px' }}>Min Momentum Score</label>
           <input
             type="number"
-            value={form.momentum_threshold}
-            onChange={(e) => setForm({ ...form, momentum_threshold: e.target.value })}
+            value={form.momentum_threshold ?? ''}
+            onChange={(e) => setForm({ ...form, momentum_threshold: e.target.value ? parseFloat(e.target.value) : null })}
             min="0"
             max="100"
             style={{
@@ -300,8 +290,8 @@ function RuleForm({ initialData, onSubmit, onCancel }: { initialData?: AlertRule
           <label style={{ display: 'block', marginBottom: '4px', color: '#8b90a0', fontSize: '12px' }}>Cooldown (minutes)</label>
           <input
             type="number"
-            value={form.cooldown_minutes}
-            onChange={(e) => setForm({ ...form, cooldown_minutes: e.target.value })}
+            value={form.cooldown_minutes ?? ''}
+            onChange={(e) => setForm({ ...form, cooldown_minutes: parseInt(e.target.value) })}
             min="1"
             max="1440"
             style={{
@@ -424,8 +414,10 @@ export default function AlertsPage() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: updateRule,
-    onSuccess: (_, variables) => {
+    mutationFn: async ([id, updates]: [number, Partial<AlertRuleForm>]) => {
+      await updateRule(id, updates);
+    },
+    onSuccess: (_, [id, updates]) => {
       queryClient.invalidateQueries({ queryKey: ['alert-rules'] });
       setEditingRule(null);
     },
