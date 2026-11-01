@@ -14,6 +14,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   Legend,
+  Cell,
 } from 'recharts';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -273,9 +274,9 @@ function PnLDistributionChart({ stats }: { stats: BacktestStats }) {
             }}
           />
           <Legend />
-          <Bar dataKey="value" fill="#8884d8">
+          <Bar dataKey="value">
             {data.map((entry, index) => (
-              <cell key={`cell-${index}`} fill={entry.color} />
+              <Cell key={`cell-${index}`} fill={entry.color} />
             ))}
           </Bar>
         </BarChart>
